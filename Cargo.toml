@@ -23,5 +23,16 @@ icu_properties = "2"
 idna = "1.1"
 regex = "1"
 serde = { version = "1", features = ["derive"], optional = true }
+strsim = "0.11"
 unicode-script = "0.5"
 unicode-security = "0.1"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+
+# The C ABI catches every unwind (ffi/src/lib.rs), which requires panic = "unwind":
+# build libmaillookalike_ffi.{a,so,dll,dylib} with `--profile ffi`.
+[profile.ffi]
+inherits = "release"
+panic = "unwind"

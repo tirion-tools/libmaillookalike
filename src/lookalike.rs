@@ -463,33 +463,11 @@ impl HashIndex {
 }
 
 fn osa_distance(a: &[char], b: &[char], bound: usize) -> usize {
-    let n = a.len();
-    let m = b.len();
-    if n.abs_diff(m) > bound {
+    if a.len().abs_diff(b.len()) > bound {
         return bound + 1;
     }
-    let mut prev2 = vec![0usize; m + 1];
-    let mut prev: Vec<usize> = (0..=m).collect();
-    let mut cur = vec![0usize; m + 1];
-    for i in 1..=n {
-        cur[0] = i;
-        let mut row_min = cur[0];
-        for j in 1..=m {
-            let cost = usize::from(a[i - 1] != b[j - 1]);
-            let mut v = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + cost);
-            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                v = v.min(prev2[j - 2] + 1);
-            }
-            cur[j] = v;
-            row_min = row_min.min(v);
-        }
-        if row_min > bound {
-            return bound + 1;
-        }
-        std::mem::swap(&mut prev2, &mut prev);
-        std::mem::swap(&mut prev, &mut cur);
-    }
-    prev[m]
+    // For bound <= 1 (all callers), OSA and true Damerau-Levenshtein are identical.
+    strsim::generic_damerau_levenshtein(a, b)
 }
 
 // Chromium's diacritic_remover_: "::NFD; ::[:Nonspacing Mark:] Remove; ::NFC; ł > l; ø > o; đ > d;"
