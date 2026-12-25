@@ -1,0 +1,15 @@
+[package]
+name = "maillookalike-ffi"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.88"
+description = "C ABI bindings for maillookalike (staticlib/cdylib for C++20, Swift, and Kotlin consumers)"
+
+[lib]
+name = "maillookalike_ffi"
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+maillookalike = { path = "..", features = ["serde"] }
+serde_json = "1"

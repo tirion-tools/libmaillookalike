@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = [".", "ffi"]
+
+[package]
+name = "maillookalike"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.88"
+description = "Pure-Rust lookalike domain, Chromium IDN spoof-check, Public Suffix List, and link deception library"
+
+[features]
+default = []
+serde = ["dep:serde"]
+
+[dependencies]
+base64 = "0.23"
+icu_casemap = "2"
+icu_locale_core = "2"
+icu_normalizer = "2"
+icu_properties = "2"
+idna = "1.1"
+regex = "1"
+serde = { version = "1", features = ["derive"], optional = true }
+unicode-script = "0.5"
+unicode-security = "0.1"
