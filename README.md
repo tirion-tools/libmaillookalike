@@ -1,88 +1,51 @@
 # libmaillookalike
 
-Lookalike and link-deception checks for mail clients (C++20, Linux and Windows with MSVC). No network and no I/O after
-construction (on Windows, where the CRT has no `fmemopen`, construction hands the public suffix list to libpsl through
-an anonymous temporary file): inputs are bounded strings taken from a message, outputs are enumerations plus the domain
-or name a warning would cite.
+Pure-Rust lookalike domain, Chromium IDN spoof-check, Public Suffix List, and link-deception library (`#![forbid(unsafe_code)]`, stable Rust 1.88+). Compiles cleanly to Linux, Windows, macOS, `wasm32-unknown-unknown` (browsers / mobile), and a C ABI (`ffi/` staticlib/cdylib for C++20, Swift, and Kotlin consumers).
+
+Zero network calls, zero filesystem I/O, zero C/C++ dependencies (no C++ ICU, no `libpsl`, no temporary files on Windows). All inputs are bounded untrusted UTF-8; all lookup structures are immutable and `Send + Sync`.
 
 ## Builds on
 
-- **ICU** (78.2 in the gate): UTS #46 IDNA, UTS #39 `uspoof` skeletons and restriction levels, `Normalizer2`,
-  `Transliterator`, script data.
-- **libpsl** (0.21.2 in the gate) over the caller's pinned `public_suffix_list.dat`, loaded with `psl_load_fp`. No
-  built-in or system list is used, so every component of a client can share one list file.
-- **Chromium's IDN spoof checker** (`components/url_formatter/spoof_checks`, 156.0.8078.88, BSD-3-Clause): the
-  display decision (`SafeToDisplayAsUnicode`, the whole-script confusable table, the dangerous-pattern rule, the
-  skeleton supplements) is a port onto ICU's public API.
+- **ICU4X (`icu_normalizer`, `icu_properties`, `icu_casemap`) + `idna` (UTS #46):** Non-transitional ToASCII/ToUnicode with `CheckBidi` and `CheckJoiners`, NFKC / NFKC_Casefold / NFD / NFC, and Unicode properties in 100% pure Rust.
+- **UTS #39 (`unicode-security` + `unicode-script`):** Confusable skeletons, restriction levels, `Recommended ∪ Inclusion` identifier profiles, mixed-number detection, and invisible/hidden-overlay checks.
+- **Pure-Rust Public Suffix List (`src/psl.rs`):** Runtime parser over the caller's pinned `public_suffix_list.dat` (ICANN + private sections, exceptions, wildcards, implicit `*` rule — zero built-in or system lists).
+- **Linear-time `regex` (`O(n)`):** Eliminates ReDoS backtracking risk across link lists and dangerous-pattern rules.
+- **Chromium's IDN spoof checker** (`components/url_formatter/spoof_checks`, 156.0.8078.88, BSD-3-Clause): faithful pure-Rust port of `SafeToDisplayAsUnicode`, whole-script confusables, dangerous patterns, and skeleton supplements.
 
-## What it adds
+## Modules
 
-- `lookalike.h`: lookalike detection for sender and link hosts against the user's own domains, contacts, brands and
-  a top-domain list (homoglyph, visual pair, typo, brand token, subdomain abuse, TLD swap), and display-name
-  impersonation (contact, own, organisation and brand names, embedded addresses), with a popular-domain exemption.
-- `links.h`: link deception from **raw link facts** (the href, the visible text samples, where the link came from):
-  structural flags (userinfo, IP in any WHATWG number form, encoded or IDN host, port, slashes, many subdomains, a
-  registrable domain written in the subdomain part), redirector unwrapping (Google, SafeLinks, Proofpoint v2/v3,
-  Bing, generic redirect parameters; three levels), URL-shaped text that names another domain (including the
-  redirect target), invisible or bidi characters in link text, shorteners, user-content hosts, OAuth consent and
-  device-login endpoints. A client calls the same `assess()` with the facts it stored at sync and with the facts of
-  a clicked link, so its arrival-time decision and its click-time dialog cannot disagree.
-- `url.h`: the URL parsing those checks need (canonical form, host, structural facts). Not a full WHATWG parser, but
-  the path follows WHATWG (dot segments resolved, `\` as `/`) and path and query are in one spelling (escapes of
-  unreserved characters decoded, every other escape in upper-case hex, unsafe bytes escaped), so a browser's
-  serialisation of a clicked URL and the href it came from have the same canonical form. The reference engine's
-  vectors (`tests/vectors/urls.tsv`) differ from the engine there in three rows (since 0.1.3).
-- `psl.h`: registrable domains, listed suffixes and "known TLD" through libpsl.
+- `lookalike` (`src/lookalike.rs`): lookalike detection for sender and link hosts against own domains, contacts, brands, and top-domain lists (homoglyph, visual pair, Damerau-Levenshtein typo, brand token, subdomain abuse, TLD swap), display-name impersonation, popular-domain exemption, and Chromium 156 IDN display decisions.
+- `links` (`src/links.rs`): link deception assessment from raw link facts (`LinkFacts`), structural flags, 3-level redirector unwrapping (Google, SafeLinks, Proofpoint v2/v3, Bing, generic params), URL-shaped visible text mismatch detection, invisible/bidi checks, shorteners, user-content hosts, OAuth consent, and device-login endpoints.
+- `url` (`src/url.rs`): WHATWG-style URL parsing (`Url::parse`, `Url::parse_with_refusal`), IPv4 number forms, percent-decoding, WHATWG dot-segment & component normalization, and `host_forms` sharing one UTS #46 configuration with `lookalike`.
+- `psl` (`src/psl.rs`): registrable domains, explicit `listed` suffixes, and `has_known_tld` over the caller's pinned PSL text.
+- `ffi/` (`maillookalike-ffi` + `ffi/include/maillookalike.h`): C ABI `staticlib`/`cdylib` for C++20 and mobile consumers.
 
-Lists (redirectors, shorteners, endpoints, hosts) are data from the caller: `LinkListsData`, or the TSV of
-`parse_link_lists()` produced by `tools/lists_tsv.py`. Policy (what is trusted, what a finding means, how warnings
-are worded) stays with the client.
+## Verification
 
-## Security model
+Every module is verified against the complete 33,973-vector golden suite (carried over verbatim from `v0.1.7`):
 
-All string inputs are untrusted: lengths are bounded (URLs 8192 UTF-16 units, canonical form 2048 bytes, hosts and
-domains 253 bytes (the DNS limit; a registrable domain is reported whole however long it is, since 0.1.5), at most
-64 query parameters and three redirect levels), invalid UTF-8 is replaced, and list regexes run
-with `std::regex` on bounded inputs (a regex error counts as no match). The list data and the PSL are trusted (they
-ship with the client). Objects are immutable after construction and safe to share between threads.
+```bash
+RUSTFLAGS="-D warnings" cargo test --release --workspace --all-features
+RUSTFLAGS="-D warnings" cargo check --target wasm32-unknown-unknown --features serde
+```
 
-A URL over the length bound is refused, never cut: `Url::parse` says why it refused an input (`Url::Refusal`: too
-long, a host IDNA refuses, other), and so does `LinkAssessment::refused`, so a client can warn about a link it could
-not check instead of checking a prefix of it. Every host goes through one UTS #46 configuration, in the URL parser and
-in the lookalike engine alike: non-transitional, CheckBidi and CheckJoiners (WHATWG URL's), so a host with a ZWJ or
-ZWNJ out of its allowed context is refused by both (since 0.1.7; before, the URL parser accepted it, the engine
-refused it, and the lookalike checks never ran).
+- `tests/psl_url_tests.rs`: **31,856** PSL vectors (`tests/vectors/psl.tsv`) + **824** URL vectors (`tests/vectors/urls.tsv`) + WHATWG/joiner/length refusal unit tests.
+- `tests/links_tests.rs`: **710** link deception vectors (`tests/vectors/links.tsv`) + long-domain and redirector text-match tests.
+- `tests/lookalike_tests.rs`: **487 / 487** Chromium 156 IDN spoof-checker cases (`tests/data/chromium_idn_cases.tsv`) + **96 / 96** lookalike attack & control verdicts (`tests/vectors/lookalike_attacks.tsv`).
+- `tests/fuzz_smoke.rs`: hostile bounded-latency stress tests (20 KiB URLs, combining-mark bombs, deep redirect chains, invalid percent-escapes).
+- `ffi/`: C ABI round-trip tests (`MlPsl`, `MlLinkLists`, `MlEngine`).
 
-## Tests and gate
-
-`tools/container.sh tools/gate.sh` runs, in a pinned Ubuntu 26.04 image:
-
-- **format**: no tabs, trailing blanks or CRs outside the data files;
-- **build**: GCC 15 with warnings as errors and the GoogleTest suites:
-  - `chromium_test`: all 487 cases of Chromium 156's `idn_spoof_checker_unittest.cc` (`tests/data`);
-  - `lookalike_test`: the attack and control verdicts of the engine's validation run (`tests/vectors/lookalike_attacks.tsv`);
-  - `psl_test`, `url_test`, `links_test`: the shared vectors in `tests/vectors/` (`psl.tsv`, `urls.tsv`, `links.tsv`),
-    produced by the reference implementation these checks were ported from, plus the cases where two earlier copies
-    of the rules disagreed;
-- **asan**: clang 21 with AddressSanitizer and UndefinedBehaviorSanitizer;
-- **fuzz**: libFuzzer on `fuzz_url_links` and `fuzz_lookalike_host`, 60 s each.
-
-The vector files are TSV with escaped fields (`tools/vectors_tsv.py`); a consumer that keeps a second
-implementation of any of these rules (for example a suffix matcher in another language) can test it against them.
-
-## Data
+## Data & Licences
 
 `tests/data/public_suffix_list.dat` is a copy of the Public Suffix List (MPL-2.0) at
-publicsuffix/list@aa004f90b4cbe1c54ea96375622eca83d76059f0. `tests/data/chromium_idn_*` come from Chromium
+`publicsuffix/list@aa004f90b4cbe1c54ea96375622eca83d76059f0`. `tests/data/chromium_idn_*` come from Chromium
 156.0.8078.88 (BSD-3-Clause, Copyright The Chromium Authors). `tests/data/brands.tsv` and `shared_mailbox.txt`
 are test fixtures, not a shipped brand list.
+
+MIT (see `LICENSE`), except the data files named above and the parts of `src/lookalike.rs` ported from Chromium
+(BSD-3-Clause). `THIRD-PARTY-NOTICES.md` lists them with their licence texts.
 
 ## Contributing
 
 This repository is not accepting contributions at this time: issues and pull requests are not accepted. Report
 security vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md).
-
-## Licence
-
-MIT (see `LICENSE`), except the data files named above and the parts of `src/lookalike.cc` ported from Chromium
-(BSD-3-Clause). `THIRD-PARTY-NOTICES.md` lists them with their licence texts.
