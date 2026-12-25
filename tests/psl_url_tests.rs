@@ -112,7 +112,12 @@ fn psl_all_31856_shared_vectors() {
         }
         let f: Vec<&str> = line.split('\t').collect();
         assert_eq!(f.len(), 3, "bad row: {line}");
-        assert_eq!(p.registrable(f[0]), f[1], "registrable mismatch for {}", f[0]);
+        assert_eq!(
+            p.registrable(f[0]),
+            f[1],
+            "registrable mismatch for {}",
+            f[0]
+        );
         assert_eq!(
             p.has_known_tld(f[0]),
             f[2] == "1",
@@ -137,7 +142,11 @@ fn url_all_824_shared_vectors() {
         let raw = unescape(f[0]);
         let u = Url::parse(&raw);
         n += 1;
-        assert_eq!(u.is_some(), f[1] == "1", "parse presence mismatch for {raw:?}");
+        assert_eq!(
+            u.is_some(),
+            f[1] == "1",
+            "parse presence mismatch for {raw:?}"
+        );
         let Some(u) = u else { continue };
         if f[1] != "1" {
             continue;
@@ -203,45 +212,91 @@ fn url_direct_unit_cases_ipv4_percent_joiners_length_whatwg() {
         "https://pay\u{200C}pal.com/",
         "https://www.\u{200D}paypal.com/",
     ] {
-        assert_eq!(Url::parse_with_refusal(href), Err(Refusal::BadHost), "{href}");
+        assert_eq!(
+            Url::parse_with_refusal(href),
+            Err(Refusal::BadHost),
+            "{href}"
+        );
     }
-    let devanagari = Url::parse_with_refusal("https://\u{0915}\u{094D}\u{200D}\u{0937}.example/").unwrap();
+    let devanagari =
+        Url::parse_with_refusal("https://\u{0915}\u{094D}\u{200D}\u{0937}.example/").unwrap();
     assert!(devanagari.idn);
 
     // Overlong input refused as TooLong
     let head = "https://example.com/?q=";
-    assert!(Url::parse_with_refusal(&format!("{head}{}", "a".repeat(Url::MAX_INPUT - head.len()))).is_ok());
+    assert!(
+        Url::parse_with_refusal(&format!(
+            "{head}{}",
+            "a".repeat(Url::MAX_INPUT - head.len())
+        ))
+        .is_ok()
+    );
     assert_eq!(
-        Url::parse_with_refusal(&format!("{head}{}", "a".repeat(Url::MAX_INPUT - head.len() + 1))),
+        Url::parse_with_refusal(&format!(
+            "{head}{}",
+            "a".repeat(Url::MAX_INPUT - head.len() + 1)
+        )),
         Err(Refusal::TooLong)
     );
     assert_eq!(
         Url::parse_with_refusal(&"a".repeat(Url::MAX_INPUT * 7)),
         Err(Refusal::TooLong)
     );
-    assert_eq!(Url::parse_with_refusal("no scheme here"), Err(Refusal::Other));
+    assert_eq!(
+        Url::parse_with_refusal("no scheme here"),
+        Err(Refusal::Other)
+    );
 
     // WHATWG path & query normalization
     for (raw, expected) in [
-        ("https://evil.example/x/../login", "https://evil.example/login"),
-        ("https://evil.example/x/%2e%2E/login", "https://evil.example/login"),
-        ("https://evil.example/x/.%2e/./login", "https://evil.example/login"),
-        ("https://evil.example/../../login", "https://evil.example/login"),
+        (
+            "https://evil.example/x/../login",
+            "https://evil.example/login",
+        ),
+        (
+            "https://evil.example/x/%2e%2E/login",
+            "https://evil.example/login",
+        ),
+        (
+            "https://evil.example/x/.%2e/./login",
+            "https://evil.example/login",
+        ),
+        (
+            "https://evil.example/../../login",
+            "https://evil.example/login",
+        ),
         ("https://evil.example/a/b/..", "https://evil.example/a/"),
         ("https://evil.example/a/.", "https://evil.example/a/"),
         ("https://evil.example/a//b", "https://evil.example/a//b"),
         ("https://evil.example/%6Cogin", "https://evil.example/login"),
-        ("https://evil.example/x%5C..%5Clogin", "https://evil.example/x%5C..%5Clogin"),
-        ("https://evil.example\\x\\..\\login", "https://evil.example/login"),
-        ("https://evil.example/a b/%7e?q=a b&r='x'%2f%7E", "https://evil.example/a%20b/~?q=a%20b&r=%27x%27%2F~"),
-        ("https://evil.example/а?б", "https://evil.example/%D0%B0?%D0%B1"),
-        ("https://evil.example/100%/{a}|^`", "https://evil.example/100%/%7Ba%7D%7C%5E%60"),
+        (
+            "https://evil.example/x%5C..%5Clogin",
+            "https://evil.example/x%5C..%5Clogin",
+        ),
+        (
+            "https://evil.example\\x\\..\\login",
+            "https://evil.example/login",
+        ),
+        (
+            "https://evil.example/a b/%7e?q=a b&r='x'%2f%7E",
+            "https://evil.example/a%20b/~?q=a%20b&r=%27x%27%2F~",
+        ),
+        (
+            "https://evil.example/а?б",
+            "https://evil.example/%D0%B0?%D0%B1",
+        ),
+        (
+            "https://evil.example/100%/{a}|^`",
+            "https://evil.example/100%/%7Ba%7D%7C%5E%60",
+        ),
     ] {
         let u = Url::parse(raw).unwrap_or_else(|| panic!("must parse {raw}"));
         assert_eq!(u.canonical, expected, "canonical for {raw}");
     }
     assert_eq!(
-        Url::parse("https://evil.example/x/../oauth2/%61uthorize").unwrap().path,
+        Url::parse("https://evil.example/x/../oauth2/%61uthorize")
+            .unwrap()
+            .path,
         "/oauth2/authorize"
     );
 }

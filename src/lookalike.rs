@@ -398,7 +398,9 @@ fn deletion_hashes(s: &[char], out: &mut Vec<u64>) {
     }
     pre[0] = 0;
     for i in 0..n {
-        pre[i + 1] = pre[i].wrapping_mul(HASH_BASE).wrapping_add((s[i] as u64) + 1);
+        pre[i + 1] = pre[i]
+            .wrapping_mul(HASH_BASE)
+            .wrapping_add((s[i] as u64) + 1);
     }
     suf[n] = 0;
     for i in (0..n).rev() {
@@ -697,8 +699,12 @@ fn script_restriction_level(s: &str) -> RestrictionLevel {
         })
     };
 
-    if fits_bundle(&[Script::Latin, Script::Han, Script::Hiragana, Script::Katakana])
-        || fits_bundle(&[Script::Latin, Script::Han, Script::Hangul])
+    if fits_bundle(&[
+        Script::Latin,
+        Script::Han,
+        Script::Hiragana,
+        Script::Katakana,
+    ]) || fits_bundle(&[Script::Latin, Script::Han, Script::Hangul])
         || fits_bundle(&[Script::Latin, Script::Han, Script::Bopomofo])
     {
         return RestrictionLevel::HighlyRestrictive;
@@ -964,11 +970,49 @@ fn service_words() -> &'static HashSet<Vec<char>> {
     static W: OnceLock<HashSet<Vec<char>>> = OnceLock::new();
     W.get_or_init(|| {
         [
-            "support", "team", "billing", "security", "service", "services", "account", "accounts",
-            "alert", "alerts", "notification", "notifications", "customer", "care", "no", "reply",
-            "noreply", "no-reply", "online", "help", "helpdesk", "payments", "payment", "bank",
-            "banking", "official", "center", "centre", "info", "mail", "admin", "verification",
-            "the", "inc", "llc", "ltd", "via", "desk", "id", "pay", "store", "shop", "delivery",
+            "support",
+            "team",
+            "billing",
+            "security",
+            "service",
+            "services",
+            "account",
+            "accounts",
+            "alert",
+            "alerts",
+            "notification",
+            "notifications",
+            "customer",
+            "care",
+            "no",
+            "reply",
+            "noreply",
+            "no-reply",
+            "online",
+            "help",
+            "helpdesk",
+            "payments",
+            "payment",
+            "bank",
+            "banking",
+            "official",
+            "center",
+            "centre",
+            "info",
+            "mail",
+            "admin",
+            "verification",
+            "the",
+            "inc",
+            "llc",
+            "ltd",
+            "via",
+            "desk",
+            "id",
+            "pay",
+            "store",
+            "shop",
+            "delivery",
         ]
         .into_iter()
         .map(|s| s.chars().collect())
@@ -977,20 +1021,134 @@ fn service_words() -> &'static HashSet<Vec<char>> {
 }
 
 const LURE_WORDS: &[&str] = &[
-    "secure", "security", "login", "logon", "signin", "sign", "verify", "verification", "validate",
-    "account", "accounts", "acct", "support", "help", "helpdesk", "billing", "bill", "invoice",
-    "invoices", "payment", "payments", "pay", "update", "updates", "service", "services", "online",
-    "auth", "authentication", "wallet", "id", "mail", "email", "webmail", "alert", "alerts",
-    "notice", "notification", "team", "customer", "care", "center", "centre", "portal", "web",
-    "app", "my", "official", "confirm", "confirmation", "unlock", "locked", "recovery", "recover",
-    "reset", "refund", "refunds", "claim", "prize", "gift", "bonus", "reward", "rewards", "access",
-    "docs", "doc", "document", "documents", "file", "files", "share", "sharing", "drive",
-    "delivery", "deliver", "track", "tracking", "parcel", "package", "shipping", "express",
-    "office", "cloud", "storage", "connect", "member", "members", "client", "user", "users",
-    "info", "inc", "corp", "group", "global", "us", "uk", "eu", "home", "net", "site", "page",
-    "link", "go", "get", "now", "new", "safe", "check", "case", "dispute", "secured", "protect",
-    "protection", "review", "status", "dept", "desk", "hr", "it", "admin", "log", "in", "on",
-    "the", "and", "of", "to",
+    "secure",
+    "security",
+    "login",
+    "logon",
+    "signin",
+    "sign",
+    "verify",
+    "verification",
+    "validate",
+    "account",
+    "accounts",
+    "acct",
+    "support",
+    "help",
+    "helpdesk",
+    "billing",
+    "bill",
+    "invoice",
+    "invoices",
+    "payment",
+    "payments",
+    "pay",
+    "update",
+    "updates",
+    "service",
+    "services",
+    "online",
+    "auth",
+    "authentication",
+    "wallet",
+    "id",
+    "mail",
+    "email",
+    "webmail",
+    "alert",
+    "alerts",
+    "notice",
+    "notification",
+    "team",
+    "customer",
+    "care",
+    "center",
+    "centre",
+    "portal",
+    "web",
+    "app",
+    "my",
+    "official",
+    "confirm",
+    "confirmation",
+    "unlock",
+    "locked",
+    "recovery",
+    "recover",
+    "reset",
+    "refund",
+    "refunds",
+    "claim",
+    "prize",
+    "gift",
+    "bonus",
+    "reward",
+    "rewards",
+    "access",
+    "docs",
+    "doc",
+    "document",
+    "documents",
+    "file",
+    "files",
+    "share",
+    "sharing",
+    "drive",
+    "delivery",
+    "deliver",
+    "track",
+    "tracking",
+    "parcel",
+    "package",
+    "shipping",
+    "express",
+    "office",
+    "cloud",
+    "storage",
+    "connect",
+    "member",
+    "members",
+    "client",
+    "user",
+    "users",
+    "info",
+    "inc",
+    "corp",
+    "group",
+    "global",
+    "us",
+    "uk",
+    "eu",
+    "home",
+    "net",
+    "site",
+    "page",
+    "link",
+    "go",
+    "get",
+    "now",
+    "new",
+    "safe",
+    "check",
+    "case",
+    "dispute",
+    "secured",
+    "protect",
+    "protection",
+    "review",
+    "status",
+    "dept",
+    "desk",
+    "hr",
+    "it",
+    "admin",
+    "log",
+    "in",
+    "on",
+    "the",
+    "and",
+    "of",
+    "to",
 ];
 
 // --- Index structures ---
@@ -1311,9 +1469,7 @@ impl Engine {
                     || lb[0] == b'-'
                     || lb[lb.len() - 1] == b'-'
                     || (lb.len() >= 4 && lb[2] == b'-' && lb[3] == b'-')
-                    || !lb
-                        .iter()
-                        .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
+                    || !lb.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'-')
                 {
                     fast = false;
                     break;
@@ -1458,8 +1614,8 @@ impl Engine {
                 if !(has_in_script && all_lookalikes) {
                     continue;
                 }
-                let tld_ok = tld_u.chars().any(|c| c.script() == w.script)
-                    || w.allowed_tlds.contains(&tld);
+                let tld_ok =
+                    tld_u.chars().any(|c| c.script() == w.script) || w.allowed_tlds.contains(&tld);
                 let word_ok = ALLOWED_WORDS.contains(&label);
                 if !tld_ok && !word_ok {
                     return IdnReason::WholeScriptConfusable;
@@ -1675,9 +1831,7 @@ impl Engine {
                 let ok = if self.opt.brand_swap_tokens_only {
                     let uni = self.ace_to_unicode_name(&r);
                     let label_u = uni.split('.').next().unwrap_or("");
-                    self.dkeys(label_u)
-                        .iter()
-                        .any(|k| token_keys.contains(k))
+                    self.dkeys(label_u).iter().any(|k| token_keys.contains(k))
                 } else {
                     true
                 };
@@ -1897,7 +2051,8 @@ impl Engine {
                     if self.entries[e as usize].suffix == suffix {
                         continue;
                     }
-                    let plabel_full = self.ace_to_unicode_name(&self.entries[e as usize].registrable);
+                    let plabel_full =
+                        self.ace_to_unicode_name(&self.entries[e as usize].registrable);
                     let plabel = plabel_full.split('.').next().unwrap_or("");
                     if plabel != label_u {
                         if k.len() >= self.opt.swap_min_len {
@@ -1920,7 +2075,8 @@ impl Engine {
             }
 
             // Typo (OSA distance == 1)
-            if label_cp_len + usize::from(self.opt.typo_shorter_candidate) >= self.opt.typo_min_len {
+            if label_cp_len + usize::from(self.opt.typo_shorter_candidate) >= self.opt.typo_min_len
+            {
                 let kr = expand_m(k);
                 let mut cand = BTreeSet::new();
                 let mut hs = Vec::new();
@@ -1954,8 +2110,7 @@ impl Engine {
                     }
                     let mut hit = false;
                     for ek in &en.label_keys {
-                        if (osa_distance(k, ek, 1) == 1
-                            || osa_distance(&kr, &expand_m(ek), 1) == 1)
+                        if (osa_distance(k, ek, 1) == 1 || osa_distance(&kr, &expand_m(ek), 1) == 1)
                             && self.typo_edit_counts(k, ek)
                         {
                             hit = true;
@@ -2076,8 +2231,8 @@ impl Engine {
                                 continue;
                             }
                             let tk_raw = expand_m(tk);
-                            let d1 = osa_distance(part, tk, 1)
-                                .min(osa_distance(&part_raw, &tk_raw, 1));
+                            let d1 =
+                                osa_distance(part, tk, 1).min(osa_distance(&part_raw, &tk_raw, 1));
                             if (d1 == 0 && whole_label) || d1 > 1 {
                                 continue;
                             }
@@ -2448,7 +2603,13 @@ impl Engine {
             for (&pi, &kind) in &exact_people {
                 let pname = &self.persons[pi as usize].name;
                 let pf = case_fold(pname);
-                add(&mut rep, kind, Severity::Danger, pname.clone(), pf != folded_raw);
+                add(
+                    &mut rep,
+                    kind,
+                    Severity::Danger,
+                    pname.clone(),
+                    pf != folded_raw,
+                );
             }
             for (&pi, &kind) in &contained_people {
                 if !exact_people.contains_key(&pi) {
@@ -2615,7 +2776,13 @@ impl Engine {
                 } else {
                     bn.text.clone()
                 };
-                add(rep, kind, Severity::Danger, matched, !folded_raw.contains(&bf));
+                add(
+                    rep,
+                    kind,
+                    Severity::Danger,
+                    matched,
+                    !folded_raw.contains(&bf),
+                );
                 break;
             }
         }

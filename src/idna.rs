@@ -30,11 +30,8 @@ pub(crate) fn to_ascii(host: &str) -> Option<String> {
 /// `IDNToUnicode`).
 #[allow(dead_code)]
 pub(crate) fn label_to_unicode_strict(label: &str) -> Option<String> {
-    let (uni, res) = Uts46::new().to_unicode(
-        label.as_bytes(),
-        AsciiDenyList::EMPTY,
-        Hyphens::Check,
-    );
+    let (uni, res) =
+        Uts46::new().to_unicode(label.as_bytes(), AsciiDenyList::EMPTY, Hyphens::Check);
     if res.is_err() {
         return None;
     }
@@ -44,11 +41,8 @@ pub(crate) fn label_to_unicode_strict(label: &str) -> Option<String> {
 /// Convert an ASCII host name to Unicode under non-transitional UTS #46 (returns `None` if any
 /// UTS #46 error occurs).
 pub(crate) fn to_unicode_strict(ascii_host: &str) -> Option<String> {
-    let (uni, res) = Uts46::new().to_unicode(
-        ascii_host.as_bytes(),
-        AsciiDenyList::EMPTY,
-        Hyphens::Check,
-    );
+    let (uni, res) =
+        Uts46::new().to_unicode(ascii_host.as_bytes(), AsciiDenyList::EMPTY, Hyphens::Check);
     if res.is_err() {
         return None;
     }

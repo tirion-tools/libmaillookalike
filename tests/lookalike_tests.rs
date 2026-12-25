@@ -184,7 +184,10 @@ fn lookalike_url_layer_and_engine_agree_on_hosts() {
         let r = eng.check_host(host);
         assert_eq!(url_ok, r.idn != IdnReason::InvalidIdna, "host={host:?}");
     }
-    assert_eq!(eng.check_host("pay\u{200D}pal.com").idn, IdnReason::InvalidIdna);
+    assert_eq!(
+        eng.check_host("pay\u{200D}pal.com").idn,
+        IdnReason::InvalidIdna
+    );
     assert!(host_forms("pay\u{200D}pal.com").is_none());
 }
 

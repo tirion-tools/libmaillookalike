@@ -358,8 +358,8 @@ pub fn assess(facts: &LinkFacts, psl: &Psl, lists: &LinkLists) -> LinkAssessment
             break;
         }
     }
-    r.shortener = lists.shorteners.contains(&u.host)
-        || (!reg.is_empty() && lists.shorteners.contains(&reg));
+    r.shortener =
+        lists.shorteners.contains(&u.host) || (!reg.is_empty() && lists.shorteners.contains(&reg));
     for h in &lists.user_content {
         if host_is(&u.host, h) {
             r.user_content = true;
@@ -524,7 +524,11 @@ fn unwrap(
                 let c = ch as u32;
                 ch == ' '
                     || (0x09..=0x0D).contains(&c)
-                    || matches!(c, 0x85 | 0xA0 | 0x1680 | 0x2000..=0x200A | 0x2028 | 0x2029 | 0x202F | 0x205F | 0x3000)
+                    || matches!(
+                        c,
+                        0x85 | 0xA0 | 0x1680 | 0x2000
+                            ..=0x200A | 0x2028 | 0x2029 | 0x202F | 0x205F | 0x3000
+                    )
             });
             let lower_prefix = t.get(..8).unwrap_or(t).to_ascii_lowercase();
             if lower_prefix.starts_with("http://") || lower_prefix.starts_with("https://") {

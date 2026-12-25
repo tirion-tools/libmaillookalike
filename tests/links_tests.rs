@@ -51,7 +51,11 @@ fn unescape(f: &str) -> String {
 }
 
 fn fixture() -> (Psl, LinkLists) {
-    let psl = Psl::load(&read_file(data_dir().join("public_suffix_list.dat")), vec![]).unwrap();
+    let psl = Psl::load(
+        &read_file(data_dir().join("public_suffix_list.dat")),
+        vec![],
+    )
+    .unwrap();
     let lists =
         LinkLists::compile(&parse_link_lists(&read_file(data_dir().join("lists.tsv")))).unwrap();
     (psl, lists)
@@ -180,7 +184,10 @@ fn links_direct_unit_cases_and_long_registrable_domains() {
     );
 
     // Structural flags
-    assert_ne!(run("http://0xC0A80001/", &[], source::HTML).flags & flag::IP, 0);
+    assert_ne!(
+        run("http://0xC0A80001/", &[], source::HTML).flags & flag::IP,
+        0
+    );
     let a = run("http://paypal.com@evil.net/", &[], source::HTML);
     assert_ne!(a.flags & flag::USERINFO, 0);
     assert_eq!(a.userinfo, "paypal.com");
@@ -217,7 +224,9 @@ fn links_direct_unit_cases_and_long_registrable_domains() {
     assert_eq!(a.text_domain, replit);
 
     let a = run(
-        &format!("https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2F{longcom}%2F&data=x"),
+        &format!(
+            "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2F{longcom}%2F&data=x"
+        ),
         &[],
         source::HTML,
     );
@@ -229,5 +238,9 @@ fn links_direct_unit_cases_and_long_registrable_domains() {
     let a = run(&format!("https://{host}/"), &[], source::HTML);
     assert!(a.url.is_some());
     assert_eq!(a.reg, format!("{}.com", "b".repeat(57)));
-    assert!(run(&format!("https://x{host}/"), &[], source::HTML).url.is_none());
+    assert!(
+        run(&format!("https://x{host}/"), &[], source::HTML)
+            .url
+            .is_none()
+    );
 }

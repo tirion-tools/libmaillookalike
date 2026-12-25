@@ -462,7 +462,10 @@ fn is_host_space(c: char) -> bool {
     let u = c as u32;
     c == ' '
         || (0x09..=0x0D).contains(&u)
-        || matches!(u, 0x85 | 0xA0 | 0x1680 | 0x2000..=0x200A | 0x2028 | 0x2029 | 0x202F | 0x205F | 0x3000)
+        || matches!(
+            u,
+            0x85 | 0xA0 | 0x1680 | 0x2000..=0x200A | 0x2028 | 0x2029 | 0x202F | 0x205F | 0x3000
+        )
 }
 
 fn has_forbidden_domain_code_point(h: &str) -> bool {
@@ -471,7 +474,18 @@ fn has_forbidden_domain_code_point(h: &str) -> bool {
             || c == 0x7F
             || matches!(
                 c,
-                b'#' | b'%' | b'/' | b':' | b'<' | b'>' | b'?' | b'@' | b'[' | b'\\' | b']' | b'^' | b'|'
+                b'#' | b'%'
+                    | b'/'
+                    | b':'
+                    | b'<'
+                    | b'>'
+                    | b'?'
+                    | b'@'
+                    | b'['
+                    | b'\\'
+                    | b']'
+                    | b'^'
+                    | b'|'
             )
     })
 }
@@ -505,7 +519,10 @@ fn normalise_component(s: &str) -> String {
             i += 3;
         } else if c <= 0x20
             || c >= 0x7F
-            || matches!(c, b'"' | b'\'' | b'<' | b'>' | b'\\' | b'^' | b'`' | b'{' | b'|' | b'}')
+            || matches!(
+                c,
+                b'"' | b'\'' | b'<' | b'>' | b'\\' | b'^' | b'`' | b'{' | b'|' | b'}'
+            )
         {
             push_esc(&mut out, c);
             i += 1;

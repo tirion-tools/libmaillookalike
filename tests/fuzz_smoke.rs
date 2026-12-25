@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use maillookalike::{
-    Engine, LinkFacts, LinkLists, Options, Profile, Psl, SenderInput, Url, assess, parse_link_lists,
-    source,
+    Engine, LinkFacts, LinkLists, Options, Profile, Psl, SenderInput, Url, assess,
+    parse_link_lists, source,
 };
 
 fn data_dir() -> PathBuf {
