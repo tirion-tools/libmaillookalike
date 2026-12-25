@@ -74,10 +74,22 @@ fn psl_known_cases_and_strict_list_isolation() {
     // Truncated list refused
     assert!(Psl::load("com\nnet\n", vec![]).is_err());
 
-    // Uses ONLY the caller's list
-    let mut text = read_file(data_dir().join("public_suffix_list.dat"));
-    let pos = text.find("\nco.uk\n").expect("co.uk in PSL");
-    text.replace_range(pos..pos + 6, "");
+    // Uses ONLY the caller's list (handle both LF and CRLF checkouts)
+    let raw = read_file(data_dir().join("public_suffix_list.dat"));
+    let mut removed = false;
+    let mut text: String = raw
+        .lines()
+        .filter(|line| {
+            if !removed && line.trim() == "co.uk" {
+                removed = true;
+                false
+            } else {
+                true
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(removed, "co.uk in PSL");
     text.push_str("\nmaillookalike-fixture.test\n");
     let custom = Psl::load(&text, vec![]).expect("custom PSL");
     assert_eq!(custom.registrable("a.b.co.uk"), "co.uk");
