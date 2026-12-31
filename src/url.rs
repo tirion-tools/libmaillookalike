@@ -81,7 +81,10 @@ impl Url {
         if s.is_empty() {
             return Err(Refusal::Other);
         }
-        if s.len() >= 4 && s[..4].eq_ignore_ascii_case("www.") {
+        if s.as_bytes()
+            .get(..4)
+            .is_some_and(|b| b.eq_ignore_ascii_case(b"www."))
+        {
             s.insert_str(0, "http://");
         }
 
@@ -569,4 +572,17 @@ fn remove_dot_segments(path: &str) -> String {
         r.push_str(seg);
     }
     r
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn utf8_multibyte_prefix_does_not_panic() {
+        // C8 regression: multi-byte UTF-8 straddling byte offset 4 ("www.").
+        assert!(Url::parse_with_refusal("€€€").is_err());
+        assert!(Url::parse_with_refusal("a€€€").is_err());
+        assert!(Url::parse_with_refusal("€€€.example.com").is_err());
+    }
 }
