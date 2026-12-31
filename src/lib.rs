@@ -5,6 +5,7 @@
 //! No network calls and no filesystem I/O after construction. All inputs are bounded untrusted
 //! UTF-8; all lookup structures are immutable and `Send + Sync`.
 
+pub mod clean;
 mod idna;
 pub mod links;
 pub mod lookalike;
@@ -12,6 +13,7 @@ pub mod psl;
 mod text;
 pub mod url;
 
+pub use clean::clean_url;
 pub use links::{
     HiddenCounts, HostPathRule, LinkAssessment, LinkFacts, LinkLists, LinkListsData, OAuthLink,
     assess, flag, has_invisible, parse_link_lists, source, url_shaped_host,

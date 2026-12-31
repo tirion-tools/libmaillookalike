@@ -28,6 +28,7 @@ char* ml_url_parse_json(const char* raw);
 char* ml_host_forms_json(const char* host);
 char* ml_parse_ipv4(const char* host);
 char* ml_percent_decode(const char* s);
+char* ml_clean_url(const char* url);
 
 MlLinkLists* ml_link_lists_compile_tsv(const char* tsv, char** out_error);
 MlLinkLists* ml_link_lists_compile_json(const char* data_json, char** out_error);

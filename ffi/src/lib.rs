@@ -10,7 +10,8 @@ use std::sync::Arc;
 
 use maillookalike::{
     Engine, LinkFacts, LinkLists, LinkListsData, Options, Profile, Psl, SenderInput, Url, assess,
-    has_invisible, host_forms, parse_ipv4, parse_link_lists, percent_decode, url_shaped_host,
+    clean_url, has_invisible, host_forms, parse_ipv4, parse_link_lists, percent_decode,
+    url_shaped_host,
 };
 
 pub struct MlPsl(Arc<Psl>);
@@ -111,6 +112,14 @@ pub extern "C" fn ml_psl_registrable(psl: *const MlPsl, host: *const c_char) -> 
         return ptr::null_mut();
     };
     to_c_string(p.0.registrable(h))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ml_clean_url(url: *const c_char) -> *mut c_char {
+    let Some(s) = cstr_to_str(url) else {
+        return ptr::null_mut();
+    };
+    to_c_string(clean_url(s))
 }
 
 #[unsafe(no_mangle)]
